@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Draw This</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0e0c;--surface:#1a1916;--surface2:#222018;
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.18);
+  --text:#f0ece4;--muted:#7a7468;--dim:#4a4640;
+  --accent:#d4874a;
+  --red:#b05a4a;
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;justify-content:center;padding:48px 20px 150px}
+.container{width:100%;max-width:700px;text-align:center}
+header{margin-bottom:40px}
+.eyebrow{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+h1{font-family:'Lora',serif;font-size:clamp(2.6rem,7vw,3.8rem);font-weight:600;line-height:1;margin-bottom:8px}
+h1 em{font-style:italic;font-weight:400;color:var(--accent)}
+.tagline{font-size:13px;color:var(--muted);letter-spacing:.04em}
+.filter-section{margin-bottom:32px}
+.filter-label{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);margin-bottom:8px;display:block}
+.filter-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;justify-content:center}
+.pill{padding:7px 16px;border-radius:2px;border:1px solid var(--border);background:transparent;font-family:'DM Sans',sans-serif;font-size:12px;letter-spacing:.04em;color:var(--muted);cursor:pointer;transition:all .15s}
+.pill:hover{border-color:var(--border2);color:var(--text)}
+.pill.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:20px}
+.img-area{width:100%;aspect-ratio:4/3;background:var(--surface2);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.img-area img{width:100%;height:100%;object-fit:cover;display:block}
+.placeholder{text-align:center;padding:2rem}
+.placeholder-icon{font-size:48px;display:block;margin-bottom:14px;opacity:.2}
+.placeholder-text{font-size:14px;color:var(--dim);font-style:italic;font-family:'Lora',serif}
+.spinner-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.spinner{width:36px;height:36px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner-text{font-size:12px;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+.actions{margin-bottom:80px}
+.btn-gen{width:100%;padding:14px 20px;background:var(--accent);color:#fff;border:none;border-radius:3px;font-family:'Lora',serif;font-size:16px;font-style:italic;cursor:pointer;transition:opacity .15s}
+.btn-gen:hover{opacity:.88}
+.btn-gen:disabled{opacity:.35;cursor:not-allowed}
+.error-box{text-align:center;padding:2rem;display:flex;flex-direction:column;align-items:center;gap:10px}
+.error-box p{font-size:14px;color:var(--red)}
+.error-box small{font-size:12px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <p class="eyebrow">Daily Practice</p>
+    <h1>Draw <em>This</em></h1>
+    <p class="tagline">A reference image for every sitting</p>
+  </header>
+
+  <div class="filter-section">
+    <span class="filter-label">Skill level</span>
+    <div class="filter-row">
+      <button class="pill active" data-group="level" data-value="any">Any level</button>
+      <button class="pill" data-group="level" data-value="beginner">Beginner</button>
+      <button class="pill" data-group="level" data-value="intermediate">Intermediate</button>
+      <button class="pill" data-group="level" data-value="advanced">Advanced</button>
+    </div>
+    <span class="filter-label">Mood</span>
+    <div class="filter-row">
+      <button class="pill active" data-group="theme" data-value="any">Any mood</button>
+      <button class="pill" data-group="theme" data-value="cozy">Cozy</button>
+      <button class="pill" data-group="theme" data-value="nature">Nature</button>
+      <button class="pill" data-group="theme" data-value="urban">Urban</button>
+      <button class="pill" data-group="theme" data-value="still life">Still life</button>
+      <button class="pill" data-group="theme" data-value="animals">Animals</button>
+      <button class="pill" data-group="theme" data-value="abstract">Abstract</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="img-area" id="img-area">
+      <div class="placeholder">
+        <span class="placeholder-icon">✏</span>
+        <p class="placeholder-text">Your reference image will appear here</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-gen" id="gen-btn">Give me something to draw</button>
+  </div>
+</div>
+
+<script>
+var filters = {level:'any',theme:'any'};
+var activeImg = null;
+
+var prompts = [
+  {level:"beginner",theme:"cozy",kw:"coffee,mug,ceramic"},
+  {level:"beginner",theme:"cozy",kw:"houseplant,terracotta,pot"},
+  {level:"beginner",theme:"cozy",kw:"teapot,kitchen,ceramic"},
+  {level:"beginner",theme:"cozy",kw:"books,stack,desk"},
+  {level:"beginner",theme:"cozy",kw:"wooden,spoon,bowl"},
+  {level:"beginner",theme:"cozy",kw:"latte,coffee,cup"},
+  {level:"beginner",theme:"nature",kw:"autumn,leaves,colorful"},
+  {level:"beginner",theme:"nature",kw:"fern,frond,green"},
+  {level:"beginner",theme:"still life",kw:"egg,cup,white"},
+  {level:"beginner",theme:"urban",kw:"fire,hydrant,street"},
+  {level:"intermediate",theme:"cozy",kw:"glass,water,ice"},
+  {level:"intermediate",theme:"cozy",kw:"candle,flame,wax"},
+  {level:"intermediate",theme:"cozy",kw:"open,book,pages"},
+  {level:"intermediate",theme:"still life",kw:"oranges,fruit,peeled"},
+  {level:"intermediate",theme:"still life",kw:"paper,bag,crumpled"},
+  {level:"intermediate",theme:"still life",kw:"leather,boots,worn"},
+  {level:"intermediate",theme:"animals",kw:"cat,sleeping,curled"},
+  {level:"intermediate",theme:"animals",kw:"golden,retriever,sunlight"},
+  {level:"intermediate",theme:"animals",kw:"hedgehog,leaves,close"},
+  {level:"intermediate",theme:"urban",kw:"bicycle,wall,street"},
+  {level:"intermediate",theme:"urban",kw:"wet,street,puddle"},
+  {level:"advanced",theme:"nature",kw:"lighthouse,cliff,coast"},
+  {level:"advanced",theme:"nature",kw:"bird,branch,wind"},
+  {level:"advanced",theme:"still life",kw:"wicker,basket,fruit"},
+  {level:"advanced",theme:"urban",kw:"raindrops,window,city"},
+  {level:"advanced",theme:"urban",kw:"market,stall,fabric"},
+  {level:"beginner",theme:"abstract",kw:"geometric,shapes,colorful"},
+  {level:"beginner",theme:"abstract",kw:"circles,pattern,simple"},
+  {level:"beginner",theme:"abstract",kw:"watercolor,wash,soft"},
+  {level:"intermediate",theme:"abstract",kw:"abstract,paint,texture"},
+  {level:"intermediate",theme:"abstract",kw:"brushstroke,acrylic,color"},
+  {level:"intermediate",theme:"abstract",kw:"ink,splatter,abstract"},
+  {level:"advanced",theme:"abstract",kw:"abstract,expressionism,canvas"},
+  {level:"advanced",theme:"abstract",kw:"mixed,media,abstract,art"},
+  {level:"advanced",theme:"abstract",kw:"abstract,composition,bold"},
+];
+
+function getPool(){
+  var pool=prompts.filter(function(p){
+    return (filters.level==='any'||p.level===filters.level)&&
+           (filters.theme==='any'||p.theme===filters.theme);
+  });
+  return pool.length?pool:prompts;
+}
+
+function showLoading(){
+  document.getElementById('img-area').innerHTML=
+    '<div class="spinner-wrap"><div class="spinner"></div><p class="spinner-text">Loading…</p></div>';
+}
+
+function showError(){
+  document.getElementById('img-area').innerHTML=
+    '<div class="error-box">'+
+    '<p>Image failed to load</p>'+
+    '<small>Could not retrieve an image. Check your connection and try again.</small>'+
+    '</div>';
+}
+
+document.querySelectorAll('.pill').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var group=this.getAttribute('data-group');
+    document.querySelectorAll('.pill[data-group="'+group+'"]').forEach(function(b){b.classList.remove('active');});
+    this.classList.add('active');
+    filters[group]=this.getAttribute('data-value');
+  });
+});
+
+document.getElementById('gen-btn').addEventListener('click',function(){
+  var btn=this;
+
+  if(activeImg){activeImg.onload=null;activeImg.onerror=null;activeImg.src='';}
+
+  btn.disabled=true;
+  btn.textContent='Loading…';
+  showLoading();
+
+  var pool=getPool();
+  var p=pool[Math.floor(Math.random()*pool.length)];
+  var url='https://loremflickr.com/840/630/'+p.kw+'?lock='+Date.now();
+
+  var img=new Image();
+  activeImg=img;
+
+  var timer=setTimeout(function(){
+    if(activeImg===img){
+      img.onload=null;img.onerror=null;img.src='';
+      showError();
+      btn.disabled=false;btn.textContent='Give me another';
+    }
+  },15000);
+
+  img.onload=function(){
+    if(activeImg!==img)return;
+    clearTimeout(timer);
+    var area=document.getElementById('img-area');
+    area.innerHTML='';
+    area.appendChild(img);
+    img.style.cssText='width:100%;height:100%;object-fit:cover;display:block;';
+    btn.disabled=false;btn.textContent='Give me another';
+  };
+
+  img.onerror=function(){
+    if(activeImg!==img)return;
+    clearTimeout(timer);
+    showError();
+    btn.disabled=false;btn.textContent='Give me another';
+  };
+
+  img.src=url;
+});
+</script>
+</body>
+</html>
